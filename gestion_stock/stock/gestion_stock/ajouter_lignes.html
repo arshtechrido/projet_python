@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 position-sticky" style="top: 20px;">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="mb-0 fw-bold">📦 Ajouter un Article</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Sélectionner le Médicament</label>
+                            <select name="produit" class="form-select select2" required>
+                                <option value="">Choisir...</option>
+                                {% for p in produits %}
+                                <option value="{{ p.id }}">{{ p.designation }} (Stock: {{ p.stock_actuel }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Quantité Commandée / Prévue</label>
+                            <input type="number" name="quantite" class="form-control" min="1" value="1" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2">
+                            <i class="ti ti-plus me-1"></i> Ajouter au Bon
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                    <div>
+                        <h5 class="mb-0 fw-bold">Bon de Livraison : <span class="text-primary">{{ bon.numero }}</span></h5>
+                        <small class="text-muted">Fournisseur : <strong>{{ bon.fournisseur.nom }}</strong></small>
+                    </div>
+                    <span class="badge bg-light-primary text-primary px-3 py-2">{{ bon.statut }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light text-muted">
+                                <tr>
+                                    <th class="ps-4">Produit</th>
+                                    <th class="text-center">Prix Unit. Achat</th>
+                                    <th class="text-center">Qté Prévue</th>
+                                    <th class="text-end pe-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ligne in bon.lignes.all %}
+                                <tr>
+                                    <td class="ps-4 fw-bold text-dark">{{ ligne.produit.designation }}</td>
+                                    <td class="text-center">{{ ligne.produit.prix_achat }} FCFA</td>
+                                    <td class="text-center"><span class="badge bg-dark px-3">{{ ligne.quantite_prevue }}</span></td>
+                                    <td class="text-end pe-4">
+                                        <button class="btn btn-sm btn-outline-danger border-0"><i class="ti ti-trash fs-5"></i></button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted small italic">
+                                        Aucun produit ajouté pour le moment.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-light border-0 py-3 text-end">
+                    <a href="{% url 'gestion_stock:liste_produits' %}" class="btn btn-link text-muted me-3 text-decoration-none">Annuler</a>
+                    {% if bon.lignes.count > 0 %}
+                    <a href="{% url 'gestion_stock:confirmer_quantites' bon.id %}" class="btn btn-success ...">
+                        Étape Suivante : Confirmer Réception <i class="ti ti-arrow-right ms-1"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

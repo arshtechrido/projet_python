@@ -1,0 +1,54 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vérification Mail | PharmaFlex</title>
+  <link rel="stylesheet" href="{% static 'css/styles.min.css' %}" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    body { background: #f4f7fb; height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; }
+    .mfa-card { width: 380px; border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+    /* Style pour l'input OTP pour plus de clarté */
+    .otp-input { letter-spacing: 4px; font-size: 24px !important; text-align: center; font-weight: bold; border: 2px solid #dee2e6; }
+    .otp-input:focus { border-color: #5d87ff; box-shadow: none; }
+  </style>
+</head>
+<body>
+  <div class="card mfa-card">
+    <div class="card-body p-4 text-center">
+      <div class="mb-3 text-primary"><i class="ti ti-mail-opened fs-9"></i></div>
+      <h4 class="fw-bold">Double Vérification</h4>
+      <p class="text-muted fs-2">Un code de sécurité a été envoyé à votre adresse mail professionnelle.</p>
+      
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-danger py-2 fs-2 mb-3 border-0 shadow-sm text-start">
+             <i class="ti ti-alert-circle me-1"></i> {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form action="{% url 'otp_verify' %}" method="POST">
+        {% csrf_token %}
+        <div class="mb-4">
+            <label class="form-label fw-bold text-uppercase fs-1 text-muted">Code OTP (6 chiffres)</label>
+            <input type="text" name="otp_code" class="form-control otp-input" 
+                   placeholder="000000" maxlength="6" pattern="[0-9]*" 
+                   inputmode="numeric" required autofocus autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm">
+            VÉRIFIER ET SE CONNECTER
+        </button>
+      </form>
+      
+      <div class="mt-4">
+          <a href="{% url 'login' %}" class="text-decoration-none fs-2 text-muted">
+             <i class="ti ti-arrow-left"></i> Retour à la connexion
+          </a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

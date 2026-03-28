@@ -1,0 +1,185 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PharmaFlex | Admin{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/styles.min.css' %}" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  
+  <style>
+    /* 1. STRUCTURE FIXE : AUCUN SCROLL GLOBAL */
+    body, html {
+      height: 100%; margin: 0; padding: 0; overflow: hidden;
+      background-color: #f4f7fb; font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .page-wrapper { height: 100vh; display: flex; }
+
+    /* 2. SIDEBAR ULTRA-COMPACTE */
+    .left-sidebar {
+      width: 230px; height: 100vh; position: fixed;
+      top: 0; left: 0; border-right: 1px solid #e5eae0; background: #fff;
+      z-index: 1000;
+    }
+    .body-wrapper { 
+      flex: 1; height: 100vh; display: flex; flex-direction: column; 
+      margin-left: 230px; /* Aligné sur la sidebar */
+    }
+
+    /* 3. COMPRESSION DU MENU */
+    #sidebarnav { padding: 8px 12px !important; margin: 0 !important; }
+    
+    .sidebar-nav ul .sidebar-item .sidebar-link {
+      padding: 5px 10px !important;
+      margin-bottom: 2px !important; 
+      font-size: 12.5px !important;  
+      display: flex; align-items: center; gap: 8px;
+      border-radius: 6px;
+      line-height: 1.2 !important;
+      color: #495057;
+    }
+
+    .nav-small-cap {
+      margin-top: 10px !important; 
+      margin-bottom: 3px !important;
+      padding: 0 10px !important;
+      font-size: 9px !important;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-link.active { background-color: #5d87ff !important; color: #fff !important; }
+    .sidebar-link i { font-size: 17px !important; }
+
+    /* 4. HEADER (BARRE UTILISATEUR) - AJUSTÉ POUR ÊTRE EN HAUT SANS ÉCRASER */
+    .app-header { 
+      height: 35px !important; /* Très fin pour gagner de la place */
+      background: transparent; /* Fond transparent pour plus de légèreté */
+      display: flex; 
+      align-items: center; 
+      width: 100%;
+    }
+    
+    .navbar { padding: 0 15px !important; min-height: 35px !important; }
+
+    /* 5. ZONE DE CONTENU (TABLEAU DE BORD) */
+    .container-fluid { 
+      flex: 1; 
+      padding: 5px 20px 15px 20px !important; /* Réduction du padding haut pour remonter le titre dashboard */
+      overflow-y: auto; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 5px; 
+    }
+
+    .alert { padding: 6px 12px; font-size: 11px; margin-bottom: 5px; border-radius: 4px; }
+  </style>
+</head>
+
+<body>
+  <div class="page-wrapper" id="main-wrapper">
+    
+    <aside class="left-sidebar">
+      <div class="brand-logo d-flex align-items-center justify-content-center border-bottom" style="height: 35px;">
+        <a href="/" class="text-nowrap logo-img">
+          <h6 class="fw-bold m-0 text-primary"><i class="ti ti-first-aid-kit"></i> Pharma<span class="text-dark">Flex</span></h6>
+        </a>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <ul id="sidebarnav">
+          <li class="nav-small-cap"><span>ACCUEIL</span></li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if request.path == '/' %}active{% endif %}" href="/">
+              <i class="ti ti-layout-dashboard"></i> <span>Tableau de bord</span>
+            </a>
+          </li>
+
+          <li class="nav-small-cap"><span>OPÉRATIONS</span></li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if 'produits' in request.path %}active{% endif %}" href="{% url 'gestion_stock:liste_produits' %}">
+              <i class="ti ti-pill"></i> <span>État du Stock</span>
+            </a>
+          </li>
+
+          {% if user.groups.all.0.name|lower != "vendeur" %}
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if 'livraison' in request.path %}active{% endif %}" href="{% url 'gestion_stock:creer_bon' %}">
+              <i class="ti ti-truck-delivery"></i> <span>Réception Fourn.</span>
+            </a>
+          </li>
+          {% endif %}
+
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if 'commande' in request.path %}active{% endif %}" href="{% url 'gestion_stock:creer_commande' %}">
+              <i class="ti ti-shopping-cart"></i> <span>Nouvelle Vente</span>
+            </a>
+          </li>
+
+          {% if user.groups.all.0.name|lower != "vendeur" %}
+          <li class="nav-small-cap"><span>CONFIGURATION</span></li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if 'produit/nouveau' in request.path %}active{% endif %}" href="{% url 'gestion_stock:creer_produit' %}">
+              <i class="ti ti-circle-plus"></i> <span>Nouveau Médoc</span>
+            </a>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if 'fournisseur' in request.path %}active{% endif %}" href="{% url 'gestion_stock:creer_fournisseur' %}">
+              <i class="ti ti-building-warehouse"></i> <span>Fournisseurs</span>
+            </a>
+          </li>
+          {% endif %}
+          
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if 'client' in request.path %}active{% endif %}" href="{% url 'gestion_stock:creer_client' %}">
+              <i class="ti ti-user-plus"></i> <span>Clients</span>
+            </a>
+          </li>
+
+          {% if user.groups.all.0.name|lower != "vendeur" %}
+          <li class="nav-small-cap"><span>ADMIN</span></li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {% if 'users' in request.path %}active{% endif %}" href="/users_list/">
+              <i class="ti ti-users"></i> <span>Personnel</span>
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </aside>
+
+    <div class="body-wrapper">
+      <header class="app-header">
+        <nav class="navbar navbar-expand navbar-light w-100">
+          <div class="ms-auto d-flex align-items-center">
+            <i class="ti ti-user text-muted me-1" style="font-size: 14px;"></i>
+            <small class="fw-bold text-muted me-3" style="font-size: 10px; text-transform: uppercase;">{{ user.username }}</small>
+            <a href="{% url 'logout' %}" class="btn btn-outline-danger py-0 px-2" style="font-size: 9px; height: 18px; line-height: 16px;">DÉCONNEXION</a>
+          </div>
+        </nav>
+      </header>
+
+      <div class="container-fluid">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'libs/jquery/dist/jquery.min.js' %}"></script>
+  <script src="{% static 'libs/bootstrap/dist/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'js/sidebarmenu.js' %}"></script>
+  <script src="{% static 'js/app.min.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">Confirmation du Bon : <span class="text-primary">{{ bon.numero }}</span></h5>
+            <span class="badge bg-light-warning text-warning border border-warning px-3">Statut : {{ bon.statut }}</span>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                {% csrf_token %}
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Médicament</th>
+                            <th class="text-center" width="200">Quantité Prévue</th>
+                            <th class="text-center" width="250">Quantité REÇUE (Physique)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ligne in bon.lignes.all %}
+                        <tr>
+                            <td class="fw-bold">{{ ligne.produit.designation }}</td>
+                            <td class="text-center">{{ ligne.quantite_prevue }}</td>
+                            <td>
+                                <div class="input-group">
+                                    <input type="number" name="qty_{{ ligne.id }}" 
+                                           class="form-control text-center fw-bold border-primary" 
+                                           value="{{ ligne.quantite_prevue }}" min="0">
+                                    <span class="input-group-text bg-primary-subtle"><i class="ti ti-check text-primary"></i></span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <div class="alert alert-info d-flex align-items-center mt-4">
+                    <i class="ti ti-info-circle fs-5 me-2"></i>
+                    Attention : L'enregistrement de ces quantités ne modifie pas encore le stock. La validation finale du gérant est requise.
+                </div>
+
+                <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-dark px-5 py-2">
+                        <i class="ti ti-device-floppy me-2"></i>Enregistrer les quantités
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

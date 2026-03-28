@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0 fs-4">Ajouter un article</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Médicament / Produit</label>
+                            <select name="produit" class="form-select" required>
+                                <option value="" selected disabled>Choisir un article...</option>
+                                {% for p in produits %}
+                                <option value="{{ p.id }}">
+                                    {{ p.designation }} (Dispo: {{ p.stock_actuel }}) - {{ p.prix_vente }} FCFA
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Quantité à vendre</label>
+                            <input type="number" name="quantite" class="form-control" value="1" min="1" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">
+                            <i class="ti ti-shopping-cart-plus fs-5"></i> Ajouter au panier
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center py-3">
+                    <h5 class="mb-0 fw-bold text-primary">Bon de Vente #{{ commande.id }}</h5>
+                    <span class="badge bg-info text-dark fs-3">
+                        <i class="ti ti-user"></i> Client : {{ commande.client.nom|default:"Passage" }}
+                    </span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">Désignation</th>
+                                    <th class="text-center">Prix Unit.</th>
+                                    <th class="text-center">Qté</th>
+                                    <th class="text-end pe-3">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ligne in commande.lignes_commande.all %}
+                                <tr>
+                                    <td class="ps-3 fw-bold">{{ ligne.produit.designation }}</td>
+                                    <td class="text-center">{{ ligne.produit.prix_vente }} FCFA</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary fs-2">{{ ligne.quantite }}</span>
+                                    </td>
+                                    <td class="text-end pe-3 fw-bold text-dark">
+                                        {{ ligne.quantite }} x {{ ligne.produit.prix_vente }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="ti ti-shopping-cart-x fs-7 d-block mb-2"></i>
+                                        Le panier est vide pour le moment.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white border-top-0 py-3">
+                    {% if commande.lignes_commande.exists %}
+                    <div class="d-grid gap-2">
+                        <form method="post">
+                            {% csrf_token %}
+                            <button type="submit" name="valider_commande" class="btn btn-success btn-lg fw-bold shadow-sm">
+                                <i class="ti ti-check fs-5"></i> VALIDER LA VENTE ET DÉDUIRE LE STOCK
+                            </button>
+                        </form>
+                        <a href="{% url 'gestion_stock:creer_commande' %}" class="btn btn-link text-muted">Annuler et recommencer</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}{}Y

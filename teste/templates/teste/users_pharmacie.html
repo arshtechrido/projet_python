@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Administration du Personnel | PharmaFlex{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h4 class="fw-bold mb-0 text-uppercase">Gestion du Personnel</h4>
+        <p class="text-muted mb-0 fs-2">Administration des comptes, rôles et sécurité multi-facteur (MFA)</p>
+    </div>
+    <div id="django-messages">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert {% if message.tags == 'success' %}alert-light-success text-success{% else %}alert-light-danger text-danger{% endif %} border shadow-sm py-2 px-3 mb-0 d-flex align-items-center">
+                <i class="ti {% if message.tags == 'success' %}ti-circle-check{% else %}ti-alert-circle{% endif %} me-2 fs-5"></i>
+                {{ message }}
+                <button type="button" class="btn-close ms-3" data-bs-dismiss="alert" aria-label="Close" style="font-size: 0.5rem;"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 full-height-row flex-grow-1">
+    <div class="col-lg-8 d-flex align-items-stretch">
+        <div class="card w-100 shadow-none border">
+            <div class="card-body d-flex flex-column p-0">
+                
+                <div class="p-3 border-bottom d-flex gap-2 bg-light-subtle">
+                    <div class="input-group input-group-sm w-75">
+                        <span class="input-group-text bg-white border-2 border-end-0"><i class="ti ti-search text-muted"></i></span>
+                        <input type="text" id="userSearch" class="form-control border-2 border-start-0 ps-0 shadow-none" placeholder="Rechercher par nom ou email...">
+                    </div>
+                    <select id="roleFilter" class="form-select form-select-sm w-25 border-2 shadow-none">
+                        <option value="">Tous les Rôles</option>
+                        {% for groupe in groupes %}
+                        <option value="{{ groupe.name }}">{{ groupe.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="table-responsive flex-grow-1" style="max-height: 600px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" id="userTable">
+                        <thead class="bg-light sticky-top">
+                            <tr class="fs-2 text-muted text-uppercase">
+                                <th class="ps-3 border-0">Collaborateur</th>
+                                <th class="border-0">Groupe d'accès</th>
+                                <th class="border-0 text-center">Statut MFA</th>
+                                <th class="border-0 text-end pe-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="fs-3">
+                            {% for user in utilisateurs %}
+                            <tr class="user-row">
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary-subtle text-primary rounded-circle p-2 me-2">
+                                            <i class="ti ti-user fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="fw-bold mb-0 search-name">{{ user.first_name|default:user.username }}</h6>
+                                            <span class="fs-1 text-muted search-email">{{ user.email }}</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% for group in user.groups.all %}
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 user-role-badge">{{ group.name }}</span>
+                                    {% empty %}
+                                    <span class="badge bg-light text-muted rounded-pill px-3">Aucun rôle</span>
+                                    {% endfor %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="text-success" title="MFA Activé"><i class="ti ti-shield-check fs-6"></i></span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-light" data-bs-toggle="dropdown"><i class="ti ti-dots-vertical"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                            <li><a class="dropdown-item fs-2" href="#"><i class="ti ti-edit me-2"></i>Modifier</a></li>
+                                            <li><a class="dropdown-item fs-2 text-danger" href="#"><i class="ti ti-lock me-2"></i>Désactiver</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">Aucun collaborateur trouvé.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 d-flex align-items-stretch">
+        <div class="card w-100 shadow-none border">
+            <div class="card-body d-flex flex-column">
+                <div class="mb-4 d-flex align-items-center">
+                    <div class="bg-primary text-white rounded p-2 me-2">
+                        <i class="ti ti-plus fs-5"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0">Nouvelle Inscription</h5>
+                </div>
+
+                <form action="{% url 'user_create' %}" method="POST" class="flex-grow-1 d-flex flex-column" id="form-add-user">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fs-1 fw-bold text-muted text-uppercase ls-1">Nom Complet</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-2 border-end-0"><i class="ti ti-user-circle text-primary"></i></span>
+                            <input type="text" name="nom_complet" class="form-control border-2 border-start-0 shadow-none ps-0" placeholder="Ex: Jean Dupont" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fs-1 fw-bold text-muted text-uppercase ls-1">Identifiant (Login)</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-2 border-end-0"><i class="ti ti-at text-primary"></i></span>
+                            <input type="text" name="username" class="form-control border-2 border-start-0 shadow-none ps-0" placeholder="Ex: j.dupont" autocomplete="off" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fs-1 fw-bold text-muted text-uppercase ls-1">Rôle & Groupe d'accès</label>
+                        <select name="role" class="form-select form-select-sm border-2 shadow-none bg-light-subtle" required>
+                            <option value="" disabled selected>Choisir un rôle...</option>
+                            {% for groupe in groupes %}
+                            <option value="{{ groupe.name }}">{{ groupe.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fs-1 fw-bold text-muted text-uppercase ls-1">Email Professionnel</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-2 border-end-0"><i class="ti ti-mail text-primary"></i></span>
+                            <input type="email" name="email" class="form-control border-2 border-start-0 shadow-none ps-0" placeholder="nom@pharmaflex.com" required>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-2 border border-primary-subtle bg-light-primary mb-4">
+                        <div class="d-flex align-items-center mb-1">
+                            <div class="form-check form-switch p-0 m-0">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" id="mfaCheck" checked disabled style="cursor: not-allowed;">
+                            </div>
+                            <label class="form-check-label fw-bold fs-2 text-primary" for="mfaCheck">MFA Activé par défaut</label>
+                        </div>
+                        <p class="fs-1 text-primary mb-0 opacity-75">Un code OTP sera exigé par mail à chaque connexion.</p>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-2 fw-bold shadow-sm mt-auto d-flex align-items-center justify-content-center">
+                        <i class="ti ti-send me-2 fs-4"></i> CRÉER LE COMPTE
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Protection contre les doubles envois
+    document.getElementById('form-add-user').addEventListener('submit', function () {
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Création...';
+    });
+
+    // 2. Recherche dynamique dans le tableau
+    document.getElementById('userSearch').addEventListener('keyup', function() {
+        let value = this.value.toLowerCase();
+        let rows = document.querySelectorAll('#userTable .user-row');
+        
+        rows.forEach(row => {
+            let text = row.innerText.toLowerCase();
+            row.style.display = text.includes(value) ? '' : 'none';
+        });
+    });
+
+    // 3. Filtre par rôle
+    document.getElementById('roleFilter').addEventListener('change', function() {
+        let value = this.value.toLowerCase();
+        let rows = document.querySelectorAll('#userTable .user-row');
+        
+        rows.forEach(row => {
+            let roleBadge = row.querySelector('.user-role-badge');
+            let roleText = roleBadge ? roleBadge.innerText.toLowerCase() : "";
+            row.style.display = (value === "" || roleText.includes(value)) ? '' : 'none';
+        });
+    });
+</script>
+{% endblock %}

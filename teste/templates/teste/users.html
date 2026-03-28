@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion du Personnel | PharmaFlex{% endblock %}
+
+{% block content %}
+<div class="row g-3 full-height-row">
+  <div class="col-lg-8 d-flex align-items-stretch">
+    <div class="card w-100 shadow-sm border-0">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="fw-bold mb-0">Personnel de l'Officine</h5>
+            <div class="input-group w-50 input-group-sm">
+                <input type="text" class="form-control" placeholder="Rechercher un employé...">
+                <button class="btn btn-outline-secondary"><i class="ti ti-search"></i></button>
+            </div>
+        </div>
+        <div class="table-responsive flex-grow-1">
+          <table class="table table-hover align-middle">
+            <thead class="bg-light fs-2">
+              <tr>
+                <th class="border-0">NOM / IDENTIFIANT</th>
+                <th class="border-0">GROUPE / RÔLE</th>
+                <th class="border-0 text-center">SÉCURITÉ</th>
+                <th class="border-0 text-end">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody class="fs-3">
+              <tr>
+                <td><h6 class="fw-bold mb-0">Dr. Moussa Kone</h6><small class="text-muted">moussa_admin</small></td>
+                <td><span class="badge bg-soft-primary text-primary">Pharmacien Chef</span></td>
+                <td class="text-center"><span class="text-success" title="MFA Activé"><i class="ti ti-shield-check fs-6"></i></span></td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-light-primary me-1"><i class="ti ti-edit"></i></button>
+                  <button class="btn btn-sm btn-light-danger"><i class="ti ti-trash"></i></button>
+                </td>
+              </tr>
+              <tr>
+                <td><h6 class="fw-bold mb-0">Awa Diallo</h6><small class="text-muted">awa_vendeur</small></td>
+                <td><span class="badge bg-soft-secondary text-secondary">Vendeur</span></td>
+                <td class="text-center"><span class="text-warning" title="MFA Désactivé"><i class="ti ti-shield-off fs-6"></i></span></td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-light-primary me-1"><i class="ti ti-edit"></i></button>
+                  <button class="btn btn-sm btn-light-danger"><i class="ti ti-trash"></i></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex align-items-stretch">
+    <div class="card w-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="fw-bold mb-4">Nouvel Utilisateur</h5>
+        <form>
+          <div class="mb-3">
+            <label class="form-label fs-2 fw-bold text-muted text-uppercase">Nom Complet</label>
+            <input type="text" class="form-control form-control-sm border-2">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fs-2 fw-bold text-muted text-uppercase">Groupe (Permissions)</label>
+            <select class="form-select form-select-sm border-2">
+              <option value="1">Pharmacien Chef (Admin)</option>
+              <option value="2">Vendeur (Caisse uniquement)</option>
+              <option value="3">Gérant Stock (Logistique)</option>
+            </select>
+            <small class="text-muted fs-1">Le groupe définit l'accès aux pages.</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fs-2 fw-bold text-muted text-uppercase">Email Professionnel</label>
+            <input type="email" class="form-control form-control-sm border-2" placeholder="mfa@pharmaflex.com">
+          </div>
+          <div class="mb-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" checked id="mfaSwitch">
+              <label class="form-check-label fs-2" for="mfaSwitch">Activer MFA par mail</label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm">Créer le compte</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

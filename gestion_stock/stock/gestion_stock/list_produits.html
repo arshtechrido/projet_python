@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex align-items-center justify-content-start mb-2 gap-4">
+        <div>
+            <h5 class="fw-bolder text-dark mb-0">
+                <i class="ti ti-packages text-primary me-2"></i>Inventaire des Médicaments
+            </h5>
+            <p class="text-muted small mb-0">Visualisation et gestion du stock disponible.</p>
+        </div>
+        
+        <div class="d-flex gap-2">
+            {% if user.groups.all.0.name|lower != "vendeur" %}
+            <a href="{% url 'gestion_stock:creer_produit' %}" class="btn btn-outline-primary btn-sm d-flex align-items-center shadow-sm" >
+                <i class="ti ti-circle-plus fs-5 me-1"></i> Nouveau Produit
+            </a>
+            <a href="{% url 'gestion_stock:creer_bon' %}" class="btn btn-primary btn-sm d-flex align-items-center shadow-sm">
+                <i class="ti ti-truck-delivery fs-5 me-1"></i> Réception Stock
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-2">
+        <div class="card-body py-2 px-3">
+            <div class="row align-items-center">
+                <div class="col-md-4">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <i class="ti ti-search"></i>
+                        </span>
+                        <input type="text" class="form-control border-start-0 bg-light" 
+                               placeholder="Filtrer par nom, ID ou catégorie..." id="searchStock">
+                    </div>
+                </div>
+                <div class="col-md-8 text-end">
+                    <span class="badge bg-light text-dark border fw-normal">
+                        Total : <span class="fw-bold text-primary">{{ produits|length }}</span> produits
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 overflow-hidden">
+        <div class="table-responsive" style="max-height: calc(100vh - 180px); overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0" id="stockTable">
+                <thead class="bg-white sticky-top border-bottom">
+                    <tr class="text-muted" style="font-size: 11px; letter-spacing: 0.5px;">
+                        <th class="ps-3 py-3 text-uppercase">Médicament</th>
+                        <th class="text-uppercase">Catégorie</th>
+                        <th class="text-center text-uppercase">Prix Vente</th>
+                        <th class="text-center text-uppercase">En Stock</th>
+                        <th class="text-center text-uppercase">Statut</th>
+                        <th class="text-end pe-3 text-uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for produit in produits %}
+                    <tr class="border-bottom">
+                        <td class="ps-3 py-2">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light rounded p-2 me-2">
+                                    <i class="ti ti-pill text-primary fs-5"></i>
+                                </div>
+                                <div>
+                                    <span class="d-block fw-bold text-dark mb-0">{{ produit.designation }}</span>
+                                    <code class="small text-muted" style="font-size: 10px;">REF-{{ produit.id|stringformat:"04d" }}</code>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10px;">
+                                {{ produit.type_produit.nom }}
+                            </span>
+                        </td>
+                        <td class="text-center fw-bold text-dark" style="font-size: 13px;">
+                            {{ produit.prix_vente }} <small class="text-muted">CFA</small>
+                        </td>
+                        <td class="text-center">
+                            <div class="d-inline-block">
+                                <span class="fw-bolder fs-4 {% if produit.stock_actuel <= produit.seuil_alerte %}text-danger{% else %}text-success{% endif %}">
+                                    {{ produit.stock_actuel }}
+                                </span>
+                                <div class="progress mt-1" style="height: 3px; width: 40px; margin: 0 auto;">
+                                    {% if produit.stock_actuel <= produit.seuil_alerte %}
+                                    <div class="progress-bar bg-danger" style="width: 30%"></div>
+                                    {% else %}
+                                    <div class="progress-bar bg-success" style="width: 100%"></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            {% if produit.stock_actuel <= 0 %}
+                                <span class="badge bg-danger text-white shadow-sm" style="font-size: 9px; min-width: 70px;">RUPTURE</span>
+                            {% elif produit.stock_actuel <= produit.seuil_alerte %}
+                                <span class="badge bg-warning text-dark shadow-sm" style="font-size: 9px; min-width: 70px;">ALERTE</span>
+                            {% else %}
+                                <span class="badge bg-success text-white shadow-sm" style="font-size: 9px; min-width: 70px;">OPTIMAL</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-3">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-icon-only text-muted border-0 bg-transparent" type="button" data-bs-toggle="dropdown">
+                                    <i class="ti ti-dots-vertical fs-5"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="font-size: 13px;">
+                                    <li><a class="dropdown-item py-2" href="#"><i class="ti ti-edit me-2 text-info"></i>Modifier</a></li>
+                                    <li><a class="dropdown-item py-2 text-danger" href="#"><i class="ti ti-trash me-2"></i>Supprimer</a></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <img src="{% static 'images/logos/empty-stock.png' %}" alt="" style="width: 80px; opacity: 0.5;">
+                            <p class="text-muted mt-3">Votre inventaire est vide pour le moment.</p>
+                            {% if user.groups.all.0.name|lower != "vendeur" %}
+                            <a href="{% url 'gestion_stock:creer_produit' %}" class="btn btn-primary btn-sm">Ajouter un produit</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Personnalisation de la barre de défilement (Scrollbar) pour le tableau */
+    .table-responsive::-webkit-scrollbar { width: 6px; }
+    .table-responsive::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    .table-responsive::-webkit-scrollbar-track { background: transparent; }
+    
+    /* Effet au survol des lignes */
+    #stockTable tbody tr { transition: background 0.2s ease; }
+    #stockTable tbody tr:hover { background-color: #f8fafc !important; }
+    
+    .bg-primary-subtle { background-color: #ecf2ff !important; }
+</style>
+
+<script>
+    // Script de recherche ultra-rapide
+    document.getElementById('searchStock').addEventListener('keyup', function() {
+        const query = this.value.toLowerCase();
+        const rows = document.querySelectorAll("#stockTable tbody tr:not(.empty-row)");
+        
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(query) ? "" : "none";
+        });
+    });
+</script>
+{% endblock %}

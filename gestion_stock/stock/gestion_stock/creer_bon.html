@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="ti ti-file-plus me-2"></i>Nouvelle Réception Fournisseur</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Fournisseur</label>
+                            <div class="input-group">
+                                <select name="fournisseur" class="form-select" required>
+                                    <option value="">Choisir un fournisseur...</option>
+                                    {% for f in fournisseurs %}
+                                    <option value="{{ f.id }}">{{ f.nom }}</option>
+                                    {% endfor %}
+                                </select>
+                                <a href="{% url 'gestion_stock:creer_fournisseur' %}" class="btn btn-outline-primary" title="Ajouter un fournisseur">
+                                    <i class="ti ti-plus"></i> Nouveau
+                                </a>
+                            </div>
+                            <div class="form-text">Si le fournisseur n'est pas dans la liste, ajoutez-le.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Numéro du Bon / Facture</label>
+                            <input type="text" name="numero_bon" class="form-control" placeholder="Ex: BL-2024-001" required>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'gestion_stock:liste_produits' %}" class="btn btn-light w-100">Annuler</a>
+                            <button type="submit" class="btn btn-primary w-100">Continuer vers saisie</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
