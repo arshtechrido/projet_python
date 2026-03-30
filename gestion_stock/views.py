@@ -59,7 +59,8 @@ def liste_produits(request):
 @permission_required('gestion_stock.add_produit', raise_exception=True)
 def creer_produit(request):
     if request.method == "POST":
-        type_obj = get_object_or_404(TypeProduit, id=request.POST.get('type_produit'))
+        type_id = request.POST.get('type_produit')
+        type_obj = get_object_or_404(TypeProduit, id=type_id)
         Produit.objects.create(
             designation=request.POST.get('designation'),
             type_produit=type_obj,
@@ -98,7 +99,8 @@ def creer_bon_livraison(request):
 def ajouter_lignes_livraison(request, bon_id):
     bon = get_object_or_404(BonLivraison, id=bon_id)
     if request.method == "POST":
-        produit = get_object_or_404(Produit, id=request.POST.get('produit'))
+        produit_id = request.POST.get('produit')
+        produit = get_object_or_404(Produit, id=produit_id)
         qty = int(request.POST.get('quantite'))
         LigneLivraison.objects.create(
             bon=bon, 
@@ -157,16 +159,24 @@ def finaliser_vente(request, commande_id):
     produits = Produit.objects.filter(stock_actuel__gt=0) 
 
     if request.method == "POST":
-        # Action : Valider la vente finale
-        if 'valider_commande' in request.POST:
+        # OPTION A : VENTE COMPTOIR (Validation immédiate)
+        if 'valider_immediat' in request.POST:
             if commande.lignes_commande.exists(): 
-                commande.finaliser_commande() 
-                messages.success(request, "Vente validée. Stock déduit.")
+                commande.finaliser_commande() # Déduit le stock MAINTENANT
+                messages.success(request, "Vente comptoir validée. Stock déduit immédiatement.")
                 return redirect('dashboard')
             else:
                 messages.error(request, "Le panier est vide.")
         
-        # Action : Ajouter un produit au panier
+        # OPTION B : COMMANDE DISTANCE (Mise en attente sur dashboard)
+        elif 'enregistrer_distance' in request.POST:
+            if commande.lignes_commande.exists():
+                messages.info(request, "Commande à distance enregistrée. En attente de validation gérant.")
+                return redirect('dashboard')
+            else:
+                messages.error(request, "Le panier est vide.")
+
+        # ACTION : AJOUTER PRODUIT AU PANIER
         else:
             produit_id = request.POST.get('produit')
             try:
@@ -192,3 +202,15 @@ def finaliser_vente(request, commande_id):
         'commande': commande,
         'produits': produits
     })
+
+@login_required
+@roles_requis(roles_autorises=['GERANT', 'PHARMACIEN'])
+def valider_sortie_definitive(request, commande_id):
+    """ Action déclenchée depuis le Dashboard pour les commandes à distance """
+    commande = get_object_or_404(BonCommande, id=commande_id)
+    if commande.statut == 'EN_ATTENTE':
+        if commande.finaliser_commande():
+            messages.success(request, f"Vente #{commande.id} validée. Stock mis à jour.")
+        else:
+            messages.error(request, "Erreur lors de la validation.")
+    return redirect('dashboard')

@@ -28,7 +28,7 @@
                         + Nouveau Bon Livraison
                     </a>
                     {% else %}
-                    <button class="btn btn-light btn-sm w-100 fw-bold disabled" title="Accès réservé aux pharmaciens">Accès Restreint</button>
+                    <button class="btn btn-light btn-sm w-100 fw-bold disabled">Accès Restreint</button>
                     {% endif %}
                 </div>
             </div>
@@ -48,51 +48,106 @@
     </div>
 </div>
 
-<div class="row g-2">
-    <div class="col-md-3">
+<div class="row g-2 mb-4">
+    <div class="col-md-3 col-6">
         <div class="card bg-light-primary border-0 shadow-none">
-            <div class="card-body py-2 px-3">
+            <div class="card-body py-2 px-3 text-center">
                 <p class="mb-0 fs-2 fw-medium text-primary">Ventes (J): <span class="text-dark fw-bold">{{ total_ventes }}</span></p>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-3 col-6">
         <div class="card bg-light-danger border-0 shadow-none">
-            <div class="card-body py-2 px-3">
+            <div class="card-body py-2 px-3 text-center">
                 <p class="mb-0 fs-2 fw-medium text-danger">Ruptures: <span class="text-dark fw-bold">{{ ruptures_count }}</span></p>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-3 col-6">
         <div class="card bg-light-warning border-0 shadow-none">
-            <div class="card-body py-2 px-3">
-                <p class="mb-0 fs-2 fw-medium text-warning">Péremptions: <span class="text-dark fw-bold">{{ peremptions_count }}</span></p>
+            <div class="card-body py-2 px-3 text-center">
+                <p class="mb-0 fs-2 fw-medium text-warning">Alertes: <span class="text-dark fw-bold">{{ alertes_liste|length }}</span></p>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-3 col-6">
         <div class="card bg-light-success border-0 shadow-none">
-            <div class="card-body py-2 px-3">
-                <p class="mb-0 fs-2 fw-medium text-success">Staff Actif: <span class="text-dark fw-bold">{{ staff_count }}</span></p>
+            <div class="card-body py-2 px-3 text-center">
+                <p class="mb-0 fs-2 fw-medium text-success">Staff: <span class="text-dark fw-bold">{{ staff_count }}</span></p>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row g-2 mt-1">
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 border-top border-warning border-3 h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold text-uppercase fs-2 text-warning"><i class="ti ti-truck-delivery me-2"></i>Entrées à Confirmer</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <tbody class="fs-2">
+                        {% for bl in attentes_entrees %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="fw-bold">#{{ bl.numero }}</span><br>
+                                <span class="text-muted small">{{ bl.fournisseur.nom }}</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="{% url 'gestion_stock:confirmer_quantites' bl.id %}" class="btn btn-warning btn-sm fw-bold px-3">Vérifier Qté</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center py-4 text-muted small italic">Aucun bon fournisseur en attente.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 border-top border-primary border-3 h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold text-uppercase fs-2 text-primary"><i class="ti ti-package me-2"></i>Sorties à Valider</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <tbody class="fs-2">
+                        {% for cmd in attentes_sorties %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="fw-bold">{{ cmd.client.nom|default:"Client Passage" }}</span><br>
+                                <span class="text-muted small">{{ cmd.date_commande|date:"H:i" }} — #{{ cmd.id }}</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="{% url 'gestion_stock:finaliser_vente' cmd.id %}" class="btn btn-primary btn-sm fw-bold px-3">Valider Sortie</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center py-4 text-muted small italic">Aucune commande client à valider.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
     <div class="col-lg-8">
-        <div class="card shadow-sm border h-100">
-            <div class="card-body p-0 d-flex flex-column">
-                <h6 class="fw-bold p-3 mb-0 border-bottom bg-light-subtle fs-2 text-uppercase">Dernières Opérations</h6>
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body p-0">
+                <h6 class="fw-bold p-3 mb-0 border-bottom bg-light-subtle fs-2 text-uppercase text-dark">Dernières Ventes Terminées</h6>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="bg-light">
                             <tr class="fs-1 text-muted text-uppercase">
-                                <th class="ps-3 border-0">N° Vente</th>
+                                <th class="ps-3 border-0">N°</th>
                                 <th class="border-0">Client</th>
-                                <th class="border-0">Date / Heure</th>
-                                <th class="border-0">Statut</th>
-                                <th class="border-0 text-end pe-3">Action</th>
+                                <th class="border-0">Heure</th>
+                                <th class="border-0 text-end pe-3">Statut</th>
                             </tr>
                         </thead>
                         <tbody class="fs-2">
@@ -100,25 +155,13 @@
                             <tr>
                                 <td class="ps-3 fw-bold">#{{ vente.id }}</td>
                                 <td>{{ vente.client.nom|default:"Passage" }}</td>
-                                <td>{{ vente.date_commande|date:"d/m H:i" }}</td>
-                                <td>
-                                    <span class="badge {% if vente.statut == 'LIVRE' %}bg-light-success text-success{% else %}bg-light-warning text-warning{% endif %} rounded-pill">
-                                        {{ vente.get_statut_display }}
-                                    </span>
-                                </td>
+                                <td>{{ vente.date_commande|date:"H:i" }}</td>
                                 <td class="text-end pe-3">
-                                    <a href="{% url 'gestion_stock:finaliser_vente' vente.id %}" class="btn btn-sm btn-light p-1">
-                                        <i class="ti ti-eye fs-4"></i>
-                                    </a>
+                                    <span class="badge bg-light-success text-success rounded-pill fw-bold">TERMINÉ</span>
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr>
-                                <td colspan="5" class="text-center py-5 text-muted">
-                                    <i class="ti ti-history fs-7 d-block mb-2"></i>
-                                    Aucune opération récente.
-                                </td>
-                            </tr>
+                            <tr><td colspan="4" class="text-center py-5 text-muted small">Aucun historique disponible.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
@@ -128,29 +171,63 @@
     </div>
 
     <div class="col-lg-4">
-        <div class="card shadow-sm border h-100">
+        <div class="card shadow-sm border-0 h-100">
             <div class="card-body p-0 d-flex flex-column">
-                <h6 class="fw-bold p-3 mb-0 border-bottom bg-light-subtle fs-2 text-uppercase text-danger">Alertes Stock Bas</h6>
+                <h6 class="fw-bold p-3 mb-0 border-bottom bg-light-subtle fs-2 text-uppercase text-danger">Alertes Stock Critique</h6>
                 <div class="table-responsive px-3 mt-2">
-                    <table class="table table-sm align-middle">
+                    <table class="table table-sm align-middle mb-0">
                         <tbody class="fs-2">
                             {% for produit in alertes_liste %}
                             <tr>
-                                <td><i class="ti ti-pill {% if produit.stock_actuel <= 0 %}text-danger{% else %}text-warning{% endif %} me-1"></i> {{ produit.designation }}</td>
-                                <td class="text-end">
+                                <td class="py-2"><i class="ti ti-pill {% if produit.stock_actuel <= 0 %}text-danger{% else %}text-warning{% endif %} me-1"></i> {{ produit.designation }}</td>
+                                <td class="text-end py-2">
                                     <span class="badge {% if produit.stock_actuel <= 0 %}bg-danger{% else %}bg-warning text-dark{% endif %}">
                                         {{ produit.stock_actuel }}
                                     </span>
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="2" class="text-center text-muted py-3">Aucune alerte</td></tr>
+                            <tr><td colspan="2" class="text-center text-muted py-3 small italic">Aucune alerte de stock</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-                <div class="p-2 border-top bg-light-subtle text-center mt-auto">
+                <div class="p-3 border-top bg-light-subtle text-center mt-auto">
                     <a href="{% url 'gestion_stock:liste_produits' %}" class="fs-2 fw-bold text-decoration-none text-primary text-uppercase">Voir l'inventaire complet</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold text-uppercase fs-2 text-dark">
+                    <i class="ti ti-chart-bar me-2 text-info"></i>Volume des Ventes par Catégorie de Produits
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for cat in stats_categories %}
+                    <div class="col-md-4 mb-3">
+                        <div class="d-flex justify-content-between mb-1 align-items-end">
+                            <span class="fs-2 fw-bold text-muted text-uppercase text-truncate" style="max-width: 70%;">{{ cat.nom }}</span>
+                            <span class="fs-2 fw-bold text-info">{{ cat.total_vendus|default:0 }} unités</span>
+                        </div>
+                        <div class="progress bg-light-info" style="height: 8px; border-radius: 4px;">
+                            <div class="progress-bar bg-info shadow-none" role="progressbar" 
+                                 style="width: {% widthratio cat.total_vendus 100 1 %}%" 
+                                 aria-valuenow="{{ cat.total_vendus }}" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12 text-center py-4 text-muted fs-2 italic">
+                        <i class="ti ti-info-circle me-1"></i> Aucune donnée de vente par catégorie pour le moment.
+                    </div>
+                    {% endfor %}
                 </div>
             </div>
         </div>

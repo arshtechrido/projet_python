@@ -93,10 +93,10 @@
         <ul id="sidebarnav">
           <li class="nav-small-cap"><span>ACCUEIL</span></li>
           <li class="sidebar-item">
-            <a class="sidebar-link {% if request.path == '/' %}active{% endif %}" href="/">
-              <i class="ti ti-layout-dashboard"></i> <span>Tableau de bord</span>
-            </a>
-          </li>
+  <a class="sidebar-link {% if request.path == '/dashboard/' %}active{% endif %}" href="{% url 'dashboard' %}">
+    <i class="ti ti-layout-dashboard"></i> <span>Tableau de bord</span>
+  </a>
+</li>
 
           <li class="nav-small-cap"><span>OPÉRATIONS</span></li>
           <li class="sidebar-item">

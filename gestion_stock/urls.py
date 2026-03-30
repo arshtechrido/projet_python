@@ -18,7 +18,7 @@ urlpatterns = [
     path('livraison/<int:bon_id>/ajouter/', views.ajouter_lignes_livraison, name='ajouter_lignes_livraison'),
     path('livraison/<int:bon_id>/confirmation/', views.confirmer_quantites, name='confirmer_quantites'),
     path('livraison/<int:bon_id>/valider/', views.valider_livraison_finale, name='valider_livraison'),
-    
+    path('vente/valider/<int:commande_id>/', views.valider_sortie_definitive, name='valider_sortie_stock'),
     # Vente (Sortie)
     path('commande/nouvelle/', views.creer_commande_client, name='creer_commande'),
     path('commande/<int:commande_id>/finaliser/', views.finaliser_vente, name='finaliser_vente'),

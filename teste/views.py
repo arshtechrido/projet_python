@@ -1,5 +1,5 @@
 import random
-import datetime
+from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.models import Group
@@ -7,142 +7,83 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.contrib import messages
-from django.db.models import F, Sum, Count
-from datetime import timedelta
-from django.conf import settings  # <--- AJOUTE CETTE LIGNE
+from django.db.models import F
+from django.conf import settings
 
-# Imports des modèles locaux et de l'application gestion_stock
+# Imports des modèles de l'application gestion_stock
 from .models import UserOTP
-from gestion_stock.models import Produit, BonCommande
+from gestion_stock.models import Produit, BonCommande, BonLivraison,TypeProduit
 
 User = get_user_model()
 
 # ==========================================
-# 1. DASHBOARD RÉEL (PAGE D'ACCUEIL)
+# 1. DASHBOARD PRINCIPAL
 # ==========================================
-# @login_required
-# def home(request):
-#     """Calcule les statistiques réelles pour le dashboard"""
-#     aujourdhui = timezone.now().date()
-    
-#     # 1. Ventes du jour (Nombre de commandes livrées aujourd'hui)
-#     total_ventes = BonCommande.objects.filter(
-#         statut='LIVRE', 
-#         date_commande__date=aujourdhui
-#     ).count()
+from django.db.models import Sum, Q, Value, F
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+from datetime import timedelta
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+from django.contrib.auth.models import User
+from gestion_stock.models import Produit, BonCommande, BonLivraison, TypeProduit
 
-#     # 2. Produits en Rupture (Stock <= 0)
-#     ruptures = Produit.objects.filter(stock_actuel__lte=0).count()
-
-#     # 3. Alertes de Stock (Stock > 0 mais <= seuil_alerte)
-#     alertes_liste = Produit.objects.filter(
-#         stock_actuel__gt=0, 
-#         stock_actuel__lte=F('seuil_alerte')
-#     ).order_by('stock_actuel')[:5]
-
-#     # 4. Staff Actif
-#     staff_count = User.objects.filter(is_active=True).count()
-
-#     # 5. Données pour le Graphique ApexCharts (7 derniers jours)
-#     jours_graph = []
-#     ventes_graph = []
-    
-#     for i in range(6, -1, -1):
-#         date_j = aujourdhui - timedelta(days=i)
-#         # Formatage des jours : Lun, Mar...
-#         jours_graph.append(date_j.strftime('%a')) 
-#         count = BonCommande.objects.filter(
-#             statut='LIVRE', 
-#             date_commande__date=date_j
-#         ).count()
-#         ventes_graph.append(count)
-
-#     # --- SÉCURITÉ POUR LE JAVASCRIPT ---
-#     # Si les listes sont vides (nouveau projet), on force des valeurs par défaut
-#     if not ventes_graph:
-#         ventes_graph = [0, 0, 0, 0, 0, 0, 0]
-#     if not jours_graph:
-#         jours_graph = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
-
-#     context = {
-#         'total_ventes': total_ventes or 0,
-#         'ruptures_count': ruptures or 0,
-#         'staff_count': staff_count or 0,
-#         'alertes_liste': alertes_liste,
-#         'jours_graph': jours_graph,   # Liste Python ['Lun', 'Mar'...]
-#         'ventes_graph': ventes_graph, # Liste Python [10, 20...]
-#         'peremptions_count': 0, 
-#     }
-    
-#     return render(request, 'teste/dashboard.html', context
 
 @login_required
 def home(request):
-    """Calcule les statistiques réelles pour le dashboard"""
+    """Calcul des statistiques, flux en attente et ventes par catégorie"""
     aujourdhui = timezone.now().date()
     
-    # 1. Ventes du jour (Nombre de commandes livrées aujourd'hui)
-    total_ventes = BonCommande.objects.filter(
-        statut='LIVRE', 
-        date_commande__date=aujourdhui
-    ).count()
-
-    # 2. Produits en Rupture (Stock <= 0)
-    ruptures = Produit.objects.filter(stock_actuel__lte=0).count()
-
-    # 3. Alertes de Stock (Stock > 0 mais <= seuil_alerte)
-    alertes_liste = Produit.objects.filter(
-        stock_actuel__gt=0, 
-        stock_actuel__lte=F('seuil_alerte')
-    ).order_by('stock_actuel')[:5]
-
-    # 4. Staff Actif
+    # 1. Statistiques Rapides
+    total_ventes_jour = BonCommande.objects.filter(statut='LIVRE', date_commande__date=aujourdhui).count()
+    ruptures_count = Produit.objects.filter(stock_actuel__lte=0).count()
+    alertes_liste = Produit.objects.filter(stock_actuel__gt=0, stock_actuel__lte=F('seuil_alerte')).order_by('stock_actuel')[:5]
     staff_count = User.objects.filter(is_active=True).count()
 
-    # ==========================================
-    # AJOUT : DERNIÈRES OPÉRATIONS (VENTES)
-    # ==========================================
-    # On récupère les 5 dernières commandes avec le nom du client
-    # On peut aussi calculer le total si tu as un champ 'total' ou via une somme
-    dernieres_ventes = BonCommande.objects.all().select_related('client').order_by('-date_commande')[:5]
+    # 2. Flux à Valider
+    attentes_entrees = BonLivraison.objects.filter(statut='BROUILLON').select_related('fournisseur').order_by('-date_creation')
+    attentes_sorties = BonCommande.objects.filter(statut='EN_ATTENTE').select_related('client').order_by('-date_commande')
+    dernieres_ventes = BonCommande.objects.filter(statut='LIVRE').select_related('client').order_by('-date_commande')[:5]
 
-    # 5. Données pour le Graphique ApexCharts (7 derniers jours)
+    # 3. Statistiques par Type de Produit
+    stats_types = TypeProduit.objects.annotate(
+        total_vendus=Coalesce(
+            Sum(
+                'produit__lignecommande__quantite', 
+                filter=Q(produit__lignecommande__commande__statut='LIVRE')
+            ),
+            Value(0)
+        )
+    ).order_by('-total_vendus')[:6]
+
+    # 4. Données Graphique
     jours_graph = []
     ventes_graph = []
-    
     for i in range(6, -1, -1):
         date_j = aujourdhui - timedelta(days=i)
         jours_graph.append(date_j.strftime('%a')) 
-        count = BonCommande.objects.filter(
-            statut='LIVRE', 
-            date_commande__date=date_j
-        ).count()
+        count = BonCommande.objects.filter(statut='LIVRE', date_commande__date=date_j).count()
         ventes_graph.append(count)
 
-    # --- SÉCURITÉ POUR LE JAVASCRIPT ---
-    if not ventes_graph:
-        ventes_graph = [0, 0, 0, 0, 0, 0, 0]
-    if not jours_graph:
-        jours_graph = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
-
     context = {
-        'total_ventes': total_ventes or 0,
-        'ruptures_count': ruptures or 0,
-        'staff_count': staff_count or 0,
+        'total_ventes': total_ventes_jour,
+        'ruptures_count': ruptures_count,
+        'staff_count': staff_count,
         'alertes_liste': alertes_liste,
-        'dernieres_ventes': dernieres_ventes, # <--- NOUVELLE VARIABLE
+        'attentes_entrees': attentes_entrees,
+        'attentes_sorties': attentes_sorties,
+        'dernieres_ventes': dernieres_ventes,
+        'stats_types': stats_types, 
         'jours_graph': jours_graph,
         'ventes_graph': ventes_graph,
         'peremptions_count': 0, 
     }
-    
-    return render(request, 'teste/dashboard.html', context)
-# ==========================================
-# 2. SYSTÈME D'AUTHENTIFICATION (MFA / OTP)
+    return render(request, 'teste/dashboard.html', context)# ==========================================
+# 2. AUTHENTIFICATION (MFA / OTP)
 # ==========================================
 
 def login_step_1(request):
-    """Étape 1 : Vérification login/pass et envoi OTP"""
+    """Étape 1 : Identifiants et envoi du code par mail"""
     if request.method == 'POST':
         u = request.POST.get('username')
         p = request.POST.get('password')
@@ -166,14 +107,14 @@ def login_step_1(request):
                 request.session['mfa_user_id'] = user.id
                 return redirect('otp_verify')
             except Exception:
-                messages.error(request, "Erreur d'envoi d'email. Vérifiez votre connexion internet.")
+                messages.error(request, "Erreur d'envoi d'email. Vérifiez la configuration SMTP.")
         else:
             messages.error(request, "Identifiants incorrects.")
             
     return render(request, 'teste/login.html')
 
 def login_step_2_verify(request):
-    """Étape 2 : Vérification du code reçu par mail"""
+    """Étape 2 : Validation du code OTP"""
     user_id = request.session.get('mfa_user_id')
     if not user_id:
         return redirect('login')
@@ -186,7 +127,7 @@ def login_step_2_verify(request):
             user = User.objects.get(id=user_id)
             login(request, user)
             del request.session['mfa_user_id']
-            return redirect('dashboard') # Redirige vers le dashboard réel
+            return redirect('dashboard')
         else:
             messages.error(request, "Code incorrect ou expiré.")
             
@@ -196,13 +137,14 @@ def logout_view(request):
     logout(request)
     return redirect('login')
 
+
 # ==========================================
-# 3. GESTION DU PERSONNEL
+# 3. GESTION DES UTILISATEURS
 # ==========================================
 
 @login_required
 def users_management_view(request):
-    """Affiche la liste des collaborateurs et le formulaire d'ajout"""
+    """Liste des collaborateurs"""
     utilisateurs = User.objects.all().order_by('-date_joined')
     groupes = Group.objects.all()
     return render(request, 'teste/users_pharmacie.html', {
@@ -212,51 +154,42 @@ def users_management_view(request):
 
 @login_required
 def create_user_pharmacy(request):
-    """Création d'un nouvel employé et assignation de rôle"""
+    """Création d'un compte employé avec rôle"""
     if request.method == 'POST':
         nom = request.POST.get('nom_complet')
         username = request.POST.get('username')
         email = request.POST.get('email')
-        role_nom = request.POST.get('role') # Récupère le rôle du select
+        role_nom = request.POST.get('role')
 
-        # --- SÉCURITÉ ---
         if User.objects.filter(username=username).exists():
-            messages.error(request, "Cet identifiant (Login) est déjà utilisé.")
+            messages.error(request, "Cet identifiant est déjà utilisé.")
             return redirect('users_list')
 
         try:
-            # 1. Création avec create_user (indispensable pour le hachage)
-            # J'utilise le mot de passe de ton choix
-            password_provisoire = "PharmaPassword123" 
-            
+            # Mot de passe par défaut
+            pw = "PharmaPassword123" 
             user = User.objects.create_user(
                 username=username,
                 email=email,
-                password=password_provisoire, 
+                password=pw, 
                 first_name=nom
             )
 
-            # 2. Assignation au groupe
             if role_nom:
-                # On récupère ou on crée le groupe s'il n'existe pas
-                groupe, created = Group.objects.get_or_create(name=role_nom)
+                groupe, _ = Group.objects.get_or_create(name=role_nom)
                 user.groups.add(groupe)
             
-            # 3. Email de bienvenue (Optionnel : vérifie tes paramètres SMTP)
-            try:
-                send_mail(
-                    'Bienvenue sur PharmaFlex',
-                    f'Bonjour {nom},\n\nVotre compte a été créé.\nIdentifiant: {username}\nMot de passe: {password_provisoire}',
-                    settings.DEFAULT_FROM_EMAIL,
-                    [email],
-                    fail_silently=True,
-                )
-            except:
-                pass # Évite de faire planter la création si l'email échoue
+            # Notification email
+            send_mail(
+                'Bienvenue sur PharmaFlex',
+                f'Bonjour {nom},\n\nVotre compte est prêt.\nLogin: {username}\nPass: {pw}',
+                settings.DEFAULT_FROM_EMAIL,
+                [email],
+                fail_silently=True,
+            )
 
-            messages.success(request, f"Collaborateur {nom} ajouté. Login: {username}")
-            
+            messages.success(request, f"Compte de {nom} créé avec succès.")
         except Exception as e:
-            messages.error(request, f"Erreur technique : {e}")
+            messages.error(request, f"Erreur : {e}")
 
     return redirect('users_list')
